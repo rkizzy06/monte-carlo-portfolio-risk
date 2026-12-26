@@ -7,6 +7,7 @@ import pandas as pd
 
 from mcrisk.calibration import WINDOW, calibrate
 from mcrisk.data import load_prices, log_returns
+from mcrisk.simulation import SEED, bootstrap_shocks, gbm_shocks, simulate, t_shocks
 
 
 def parse_args():
@@ -14,6 +15,7 @@ def parse_args():
     p.add_argument("--tickers", nargs="+", default=["AAPL", "JPM", "XOM", "JNJ", "WMT"])
     p.add_argument("--weights", nargs="+", type=float, help="default: equal weight")
     p.add_argument("--start", default="2000-01-01")
+    p.add_argument("--seed", type=int, default=SEED)
     p.add_argument("--refresh", action="store_true", help="download again, replace the cache")
     args = p.parse_args()
 
@@ -44,6 +46,25 @@ def report_calibration(cal, window, tickers):
     corr.to_csv("results/correlation.csv")
 
 
+def run_models(cal, window, weights, seed):
+    models = {
+        "GBM": gbm_shocks(cal.sigma, cal.corr),
+        "Student-t": t_shocks(cal.sigma, cal.corr, cal.nu),
+        "Bootstrap": bootstrap_shocks(window),
+    }
+    return {name: simulate(shocks, cal.mu, cal.sigma, weights, seed=seed)
+            for name, shocks in models.items()}
+
+
+def report_simulation(sims, cal, tickers):
+    """Annual volatility of simulated log returns against the calibrated value."""
+    table = pd.DataFrame({"calibrated": cal.sigma}, index=tickers)
+    for name, sim in sims.items():
+        table[name] = np.log(sim.assets).std(axis=0)
+    print("\nAnnual volatility, input and simulated\n" + table.round(4).to_string())
+    table.to_csv("results/simulated_volatility.csv")
+
+
 def main():
     args = parse_args()
     Path("results").mkdir(exist_ok=True)
@@ -59,6 +80,9 @@ def main():
     window = returns.iloc[-WINDOW:]
     cal = calibrate(window)
     report_calibration(cal, window, args.tickers)
+
+    sims = run_models(cal, window, args.weights, args.seed)
+    report_simulation(sims, cal, args.tickers)
 
 
 if __name__ == "__main__":
