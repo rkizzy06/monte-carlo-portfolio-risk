@@ -84,3 +84,20 @@ def simulate(shocks, mu, sigma, weights, n_paths=N_PATHS, days=DAYS, seed=SEED, 
         portfolio[i:i + n, 1:] = growth @ weights
         assets[i:i + n] = growth[:, -1]
     return Simulation(portfolio, assets)
+
+
+def annual_normals(d, n_paths=N_PATHS, days=DAYS, seed=SEED, chunk=5_000):
+    """One N(0,1) per path and asset: the daily normals of simulate(), summed over the year.
+
+    Uses the same seed and draw order, so results match the daily GBM paths exactly.
+    """
+    rng = np.random.default_rng(seed)
+    sums = [antithetic_normals(rng, min(chunk, n_paths - i), days, d).sum(axis=1)
+            for i in range(0, n_paths, chunk)]
+    return np.concatenate(sums) / np.sqrt(days)
+
+
+def gbm_annual_growth(z, mu, sigma, corr):
+    """S_1 / S_0 = exp(mu - sigma^2/2 + sigma W_1). Exact, so one step is enough."""
+    chol = np.linalg.cholesky(np.outer(sigma, sigma) * corr)
+    return np.exp(mu - sigma**2 / 2 + z @ chol.T)

@@ -9,6 +9,7 @@ from mcrisk.calibration import WINDOW, calibrate
 from mcrisk.data import load_prices, log_returns
 from mcrisk.risk import es_contributions, summarise
 from mcrisk.simulation import SEED, bootstrap_shocks, gbm_shocks, simulate, t_shocks
+from mcrisk.stress import run_scenarios, var_grid
 
 
 def parse_args():
@@ -104,6 +105,11 @@ def main():
     sims = run_models(cal, window, args.weights, args.seed)
     report_simulation(sims, cal, args.tickers)
     report_risk(sims, cal, args.weights, args.tickers, args.seed)
+
+    show("Stress tests (GBM, one year)",
+         run_scenarios(cal, returns, args.weights, args.seed), "stress")
+    show("95% VaR by volatility and correlation shock",
+         var_grid(cal, args.weights, args.seed), "var_grid")
 
 
 if __name__ == "__main__":
