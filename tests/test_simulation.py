@@ -1,4 +1,5 @@
 import numpy as np
+from scipy.stats import norm
 
 from mcrisk.calibration import DAYS
 from mcrisk.simulation import bootstrap_shocks, gbm_shocks, simulate, t_shocks
@@ -31,6 +32,20 @@ def test_gbm_mean_and_covariance_match_theory():
     logs = np.log(sim.assets)
     assert np.allclose(logs.mean(axis=0), MU - SIGMA**2 / 2)
     assert np.all(cov_errors(logs, COV) < 4)
+
+
+def test_call_price_matches_black_scholes():
+    s0, strike, rate, sigma = 100, 105, 0.03, 0.25  # one year to expiry
+    # Pricing uses the risk-neutral drift: the stock grows at the interest rate.
+    sim = simulate(gbm_shocks(np.array([sigma]), np.eye(1)), np.array([rate]),
+                   np.array([sigma]), np.ones(1))
+    payoff = np.exp(-rate) * np.maximum(s0 * sim.assets[:, 0] - strike, 0)
+
+    # C = S N(d1) - K exp(-r) N(d2)
+    d1 = (np.log(s0 / strike) + rate + sigma**2 / 2) / sigma
+    exact = s0 * norm.cdf(d1) - strike * np.exp(-rate) * norm.cdf(d1 - sigma)
+    pairs = payoff.reshape(-1, 2).mean(axis=1)  # antithetic pairs are the independent unit
+    assert abs(pairs.mean() - exact) < 4 * pairs.std() / np.sqrt(len(pairs))
 
 
 def test_t_shocks_have_the_same_covariance_and_fatter_tails():

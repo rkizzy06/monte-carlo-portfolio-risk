@@ -20,7 +20,7 @@ def test_shocked_correlation_is_valid():
             shocked = shock_correlation(corr, k)
             assert np.linalg.eigvalsh(shocked).min() > -1e-12  # zero up to rounding
             assert np.allclose(np.diag(shocked), 1)
-    assert np.isclose(shock_correlation(CORR, 0.5)[0, 2], 0.4)  # halfway from -0.2 to 1
+    assert np.isclose(shock_correlation(CORR, 0.25)[0, 2], 0.1)  # a quarter of the way, -0.2 to 1
 
 
 def test_grid_base_case_equals_daily_simulation():

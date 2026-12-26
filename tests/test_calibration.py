@@ -22,6 +22,18 @@ def test_recovers_known_gbm_parameters():
     assert cal.nu > 100  # normal data: the fitted t should be nearly normal
 
 
+def test_recovers_parameters_exactly_from_noise_free_moments():
+    # Drift noise hides sigma^2/2 even with 400 years of data. So rescale a sample until its
+    # mean and covariance equal the true ones exactly; calibration must then be exact too.
+    x = np.random.default_rng(4).normal(size=(500, 2))
+    x -= x.mean(axis=0)
+    x = x @ np.linalg.inv(np.linalg.cholesky(np.cov(x, rowvar=False))).T  # identity covariance
+    cal = calibrate(LOG_MEAN + x @ np.linalg.cholesky(COV).T)
+    assert np.allclose(cal.mu, MU)
+    assert np.allclose(cal.sigma, SIGMA)
+    assert np.allclose(cal.corr, CORR)
+
+
 def test_drift_standard_error_matches_repeated_samples():
     # Re-estimate drift on 2,000 independent 5-year samples; their spread is the true SE.
     rng = np.random.default_rng(2)
