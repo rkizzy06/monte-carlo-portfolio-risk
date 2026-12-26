@@ -5,10 +5,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from mcrisk import plots
 from mcrisk.backtest import LOOKBACK, annual_backtest, run_backtest
 from mcrisk.calibration import WINDOW, calibrate
 from mcrisk.data import load_prices, log_returns
-from mcrisk.risk import es_contributions, summarise
+from mcrisk.risk import es_contributions, max_drawdown, summarise
 from mcrisk.simulation import SEED, bootstrap_shocks, gbm_shocks, simulate, t_shocks
 from mcrisk.stress import run_scenarios, var_grid
 
@@ -126,10 +127,16 @@ def main():
 
     show("Stress tests (GBM, one year)",
          run_scenarios(cal, returns, args.weights, args.seed), "stress")
-    show("95% VaR by volatility and correlation shock",
-         var_grid(cal, args.weights, args.seed), "var_grid")
+    grid = var_grid(cal, args.weights, args.seed)
+    show("95% VaR by volatility and correlation shock", grid, "var_grid")
 
-    report_backtest(returns, args.weights, args.seed)
+    forecasts, losses = report_backtest(returns, args.weights, args.seed)
+
+    plots.path_fan(sims["GBM"])
+    plots.histograms(sims, {name: max_drawdown(s.portfolio) for name, s in sims.items()})
+    plots.stress_heatmap(grid)
+    plots.backtest_chart(returns.index[LOOKBACK:], forecasts, losses)
+    print("\nTables and charts saved to results/")
 
 
 if __name__ == "__main__":
