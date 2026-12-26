@@ -39,19 +39,28 @@ def calibrate(returns):
 
 
 def t_loglik(nu, r):
-    """Log-likelihood of a multivariate t whose covariance equals the sample covariance.
+    """Log-likelihood of a multivariate t whose covariance equals the sample covariance C.
 
     f(x) = G((nu+d)/2) / [G(nu/2) (nu pi)^(d/2) |S|^(1/2)] * (1 + q/nu)^(-(nu+d)/2)
     with q = (x-m)' S^-1 (x-m). A t with scale S has covariance S * nu/(nu-2),
     so we set S = C * (nu-2)/nu, which makes the covariance exactly C.
     """
-    n, d = r.shape
+    return _t_loglik(nu, *_distances(r), r.shape[1])
+
+
+def _distances(r):
+    """Squared Mahalanobis distances (x-m)' C^-1 (x-m), and log|C|. Neither depends on nu."""
     x = r - r.mean(axis=0)
-    scale = np.cov(r, rowvar=False) * (nu - 2) / nu
-    q = np.sum(x * np.linalg.solve(scale, x.T).T, axis=1)
-    logdet = np.linalg.slogdet(scale)[1]
+    cov = np.cov(r, rowvar=False)
+    return np.sum(x * np.linalg.solve(cov, x.T).T, axis=1), np.linalg.slogdet(cov)[1]
+
+
+def _t_loglik(nu, q_cov, logdet_cov, d):
+    c = (nu - 2) / nu                     # S = c C, so:
+    q = q_cov / c                         #   S^-1 = C^-1 / c
+    logdet = logdet_cov + d * np.log(c)   #   |S| = c^d |C|
     const = gammaln((nu + d) / 2) - gammaln(nu / 2) - d / 2 * np.log(nu * np.pi) - logdet / 2
-    return n * const - (nu + d) / 2 * np.sum(np.log1p(q / nu))
+    return len(q) * const - (nu + d) / 2 * np.sum(np.log1p(q / nu))
 
 
 def fit_t_dof(r):
@@ -59,5 +68,7 @@ def fit_t_dof(r):
 
     nu must exceed 2 for the covariance to exist. Near 200 the t is practically normal.
     """
-    fit = minimize_scalar(lambda nu: -t_loglik(nu, r), bounds=(2.05, 200), method="bounded")
+    q, logdet = _distances(r)
+    fit = minimize_scalar(lambda nu: -_t_loglik(nu, q, logdet, r.shape[1]),
+                          bounds=(2.05, 200), method="bounded")
     return fit.x

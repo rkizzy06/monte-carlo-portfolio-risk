@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from mcrisk.backtest import LOOKBACK, annual_backtest, run_backtest
 from mcrisk.calibration import WINDOW, calibrate
 from mcrisk.data import load_prices, log_returns
 from mcrisk.risk import es_contributions, summarise
@@ -86,6 +87,23 @@ def report_risk(sims, cal, weights, tickers, seed):
     show("Sensitivity to drift (GBM)", pd.DataFrame(table), "drift_sensitivity")
 
 
+def report_backtest(returns, weights, seed):
+    table, counts, forecasts, losses = run_backtest(returns, weights, [seed, seed + 1, seed + 2])
+    print(f"\nBacktest: {len(losses)} one-day forecasts, "
+          f"{returns.index[LOOKBACK].date()} to {returns.index[-1].date()}")
+    show("Rolling 1-day VaR backtest", table, "backtest")
+    show("Breach counts by Sobol seed", counts, "backtest_seeds")
+
+    years = annual_backtest(returns, weights, seed)
+    show("One-year GBM forecasts", years, "annual_backtest", digits=3)
+    inside = years["actual"].between(years["low5"], years["high95"])
+    print(f"Inside the 90% band: {inside.sum()} of {len(years)} years. "
+          f"Below the 5% line: {(years['actual'] < years['low5']).sum()}. "
+          f"Correlation of forecast median with outcome: "
+          f"{years['median'].corr(years['actual']):.2f}")
+    return forecasts, losses
+
+
 def main():
     args = parse_args()
     Path("results").mkdir(exist_ok=True)
@@ -110,6 +128,8 @@ def main():
          run_scenarios(cal, returns, args.weights, args.seed), "stress")
     show("95% VaR by volatility and correlation shock",
          var_grid(cal, args.weights, args.seed), "var_grid")
+
+    report_backtest(returns, args.weights, args.seed)
 
 
 if __name__ == "__main__":
