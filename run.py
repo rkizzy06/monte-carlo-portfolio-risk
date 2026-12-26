@@ -7,6 +7,7 @@ import pandas as pd
 
 from mcrisk.calibration import WINDOW, calibrate
 from mcrisk.data import load_prices, log_returns
+from mcrisk.risk import es_contributions, summarise
 from mcrisk.simulation import SEED, bootstrap_shocks, gbm_shocks, simulate, t_shocks
 
 
@@ -28,6 +29,11 @@ def parse_args():
     return args
 
 
+def show(title, table, filename, digits=4):
+    print(f"\n{title}\n{table.round(digits).to_string()}")
+    table.to_csv(f"results/{filename}.csv")
+
+
 def report_calibration(cal, window, tickers):
     print(f"\nCalibration window: {window.index[0].date()} to {window.index[-1].date()} "
           f"({len(window)} daily returns)")
@@ -39,11 +45,9 @@ def report_calibration(cal, window, tickers):
         "drift_high95": cal.mu + 1.96 * cal.mu_se,
     }, index=tickers)
     corr = pd.DataFrame(cal.corr, index=tickers, columns=tickers)
-    print(table.round(4).to_string())
-    print("\nCorrelation\n" + corr.round(2).to_string())
+    show("Volatility and drift", table, "calibration")
+    show("Correlation", corr, "correlation", digits=2)
     print(f"\nStudent-t degrees of freedom: {cal.nu:.2f}")
-    table.to_csv("results/calibration.csv")
-    corr.to_csv("results/correlation.csv")
 
 
 def run_models(cal, window, weights, seed):
@@ -61,8 +65,24 @@ def report_simulation(sims, cal, tickers):
     table = pd.DataFrame({"calibrated": cal.sigma}, index=tickers)
     for name, sim in sims.items():
         table[name] = np.log(sim.assets).std(axis=0)
-    print("\nAnnual volatility, input and simulated\n" + table.round(4).to_string())
-    table.to_csv("results/simulated_volatility.csv")
+    show("Annual volatility, input and simulated", table, "simulated_volatility")
+
+
+def report_risk(sims, cal, weights, tickers, seed):
+    show("One-year risk", pd.DataFrame({n: summarise(s) for n, s in sims.items()}), "risk")
+
+    parts = pd.DataFrame({name: es_contributions(sim.assets, weights, 0.95)
+                          for name, sim in sims.items()}, index=tickers)
+    parts.loc["Total"] = parts.sum()
+    show("95% ES contribution by asset", parts, "es_contributions")
+
+    # Same seed, so only the drift differs between columns.
+    drifts = {"historical": cal.mu, "4%": np.full(len(weights), 0.04),
+              "zero": np.zeros(len(weights))}
+    shocks = gbm_shocks(cal.sigma, cal.corr)
+    table = {name: summarise(simulate(shocks, mu, cal.sigma, weights, seed=seed))
+             for name, mu in drifts.items()}
+    show("Sensitivity to drift (GBM)", pd.DataFrame(table), "drift_sensitivity")
 
 
 def main():
@@ -83,6 +103,7 @@ def main():
 
     sims = run_models(cal, window, args.weights, args.seed)
     report_simulation(sims, cal, args.tickers)
+    report_risk(sims, cal, args.weights, args.tickers, args.seed)
 
 
 if __name__ == "__main__":
