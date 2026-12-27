@@ -24,7 +24,6 @@ def shock_correlation(corr, k):
 
 
 def scenarios(cal, returns):
-    """Name -> (volatility, correlation)."""
     half_to_one = shock_correlation(cal.corr, 0.5)
     result = {
         "Base": (cal.sigma, cal.corr),
@@ -60,7 +59,6 @@ def run_scenarios(cal, returns, weights, seed):
 
 
 def var_grid(cal, weights, seed, level=0.95):
-    """One-year VaR for every pair of volatility and correlation shocks."""
     z = annual_normals(len(weights), seed=seed)
     grid = pd.DataFrame(index=pd.Index(CORR_SHOCKS, name="corr_shock"),
                         columns=pd.Index(VOL_SHOCKS, name="vol_multiple"), dtype=float)

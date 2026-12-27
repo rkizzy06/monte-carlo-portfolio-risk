@@ -64,7 +64,6 @@ def run_models(cal, window, weights, seed):
 
 
 def report_simulation(sims, cal, tickers):
-    """Annual volatility of simulated log returns against the calibrated value."""
     table = pd.DataFrame({"calibrated": cal.sigma}, index=tickers)
     for name, sim in sims.items():
         table[name] = np.log(sim.assets).std(axis=0)

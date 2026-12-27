@@ -1,4 +1,3 @@
-"""Download, cache and clean prices."""
 from datetime import date
 from pathlib import Path
 

@@ -37,7 +37,6 @@ def es_contributions(assets, weights, level):
 
 
 def summarise(sim):
-    """All headline metrics for one simulation."""
     final = sim.portfolio[:, -1]
     losses = 1 - final
     var95, es95 = var_es(losses, 0.95)

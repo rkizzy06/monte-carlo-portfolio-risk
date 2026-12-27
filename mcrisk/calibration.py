@@ -1,4 +1,3 @@
-"""Estimate the model inputs from daily log returns."""
 from dataclasses import dataclass
 
 import numpy as np
@@ -19,7 +18,6 @@ class Calibration:
 
 
 def calibrate(returns):
-    """Calibrate on every row given. The caller chooses the window."""
     r = np.asarray(returns)
     years = len(r) / DAYS
     daily_cov = np.cov(r, rowvar=False, ddof=1)

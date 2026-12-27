@@ -60,7 +60,7 @@ def bootstrap_shocks(returns, block=21):
     r = r - r.mean(axis=0)  # remove the historical mean; simulate() adds the chosen drift
 
     def draw(rng, n, days):
-        n_blocks = -(-days // block)  # round up
+        n_blocks = -(-days // block)
         starts = rng.integers(len(r), size=(n, n_blocks, 1))
         # Wrap around the end of the sample so that every day is equally likely.
         rows = (starts + np.arange(block)) % len(r)

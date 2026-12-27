@@ -62,7 +62,6 @@ def simulated_forecasts(r, weights, seed, model):
 
 
 def portfolio_forecasts(r, weights, model):
-    """Models that need only the history of portfolio returns."""
     p = np.exp(r) @ weights - 1
     vol = ewma_volatility(p)
     out = []

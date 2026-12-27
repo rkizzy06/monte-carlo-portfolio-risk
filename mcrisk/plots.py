@@ -1,6 +1,5 @@
-"""The four charts. Each function saves one PNG to results/."""
 import matplotlib
-matplotlib.use("Agg")  # draw to files; no screen needed
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
@@ -24,7 +23,6 @@ def save(fig, name):
 
 
 def path_fan(sim):
-    """Percentile bands at each day, with a few single paths for scale."""
     days = np.arange(sim.portfolio.shape[1])
     p5, p25, p50, p75, p95 = np.quantile(sim.portfolio, [0.05, 0.25, 0.5, 0.75, 0.95], axis=0)
     fig, ax = plt.subplots(figsize=(9, 5))
@@ -43,7 +41,6 @@ def path_fan(sim):
 
 
 def histograms(sims, drawdowns):
-    """One-year return and maximum drawdown, one outline per model."""
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
     colors = dict(zip(sims, (BLUE, ORANGE, AQUA)))
     for name, sim in sims.items():
@@ -87,7 +84,6 @@ def stress_heatmap(grid):
 
 
 def backtest_chart(dates, forecasts, losses, models=("GBM", "Filtered historical")):
-    """Daily returns against the 99% VaR line, breaches marked. One panel per model."""
     fig, axes = plt.subplots(len(models), 1, figsize=(11, 7.5), sharex=True, sharey=True)
     for ax, model in zip(axes, models):
         var = forecasts[model][:, 1, 0]
@@ -100,5 +96,5 @@ def backtest_chart(dates, forecasts, losses, models=("GBM", "Filtered historical
                ylabel="One-day return")
         ax.yaxis.set_major_formatter(PERCENT)
         ax.margins(x=0.01)
-    axes[0].legend(loc="lower right", ncols=3)  # empty area, clear of the 2020 spike
+    axes[0].legend(loc="lower right", ncols=3)
     save(fig, "backtest")
