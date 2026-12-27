@@ -5,7 +5,8 @@ stresses it, and then checks whether the risk forecasts would have worked in the
 
 Portfolio: AAPL, JPM, XOM, JNJ, WMT, equal weight, buy and hold.
 Calibration window: 2021-12-17 to 2026-12-24 (1,260 trading days).
-Every number below comes from `python run.py` with seed 42 and the cached price file.
+Every number below comes from `python run.py` with seed 42 on prices downloaded through
+2026-12-24.
 
 ## Results
 
@@ -126,7 +127,9 @@ Options:
 python run.py --tickers MSFT KO CVX --weights 0.5 0.3 0.2
 ```
 
-`--refresh` downloads new prices and replaces the cached file, which changes the results.
+Prices are not included in this repo. The first run downloads them from Yahoo Finance and saves
+them in `data/`, so your numbers may differ slightly from the ones above. `--refresh` downloads
+them again.
 Tables and charts are written to `results/`.
 
 | File | Job |
